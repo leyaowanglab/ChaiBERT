@@ -1,19 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-JSON 数据版评估与可视化: 复用 evaluate_visualize.py 的绘图函数,
-但数据分布图 / 逐样本预测表改为读取 30w_2.0.json (字段 text/original_label)。
 
-产出 (与旧版图像风格 100% 一致):
-  - metrics_summary.json
-  - roc_curves.png / pr_curves.png / confusion_matrices.png
-  - training_history.png
-  - data_distribution.png
-  - classification_report.txt / test_predictions.xlsx
-
-用法:
-  python evaluate_visualize_json.py --dir OPT_results/30w20_full \
-      --data E:\\D\\code\\weibo\\30w_2.0.json --split-seed 42
-"""
 import os, sys, json, argparse, warnings
 import numpy as np
 from sklearn.model_selection import train_test_split
@@ -122,7 +108,6 @@ def main():
     plot_confusion(y_true, y_pred, out_dir, ORDERED_LABELS)
     hist = plot_history(os.path.join(args.dir, "history.csv"), out_dir)
 
-    # JSON 版分布图 + 预测表
     texts, labels = load_json_valid(args.data)
     tr_dist, te_dist = plot_data_distribution_json(texts, labels, args.split_seed, out_dir, args.subsample)
     report = classification_report(y_true, y_pred, target_names=ORDERED_LABELS, digits=4)

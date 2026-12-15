@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""启动远程全量增强版训练: PPOR + 对比学习, 冲 macro-F1 0.9。"""
+"""启动远程全量训练: PPOR + 对比学习。"""
 import paramiko
 host="172.19.38.113"; user="huangfei"; pwd="leyaolab"
 base="/data/dhf"

@@ -1,28 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-单模型 macbert-large 端到端微调 —— 面向 macro-F1 ≥ 0.9 (新数据 30w_2.0.json)。
 
-与 train_ensemble.py 的区别:
-  1. 读 JSON (30w_2.0.json, 字段 text == 旧 content), 而非 xlsx;
-  2. 单模型单种子 (不做集成), 目标用单个 MacBERT 打到 macro-F1 0.9;
-  3. 复用先前最优配置 (full_100_last2, 旧数据 0.8752):
-       focal_wce + over_sample + pooling=last2 + beta 0.9999 + gamma 1.5
-       + batch 12 / grad-accum 2 / enc-lr 2e-5;
-  4. 输出独立目录 OPT_results/30w20_<tag>/ , 不覆盖任何旧结果/数据/图像;
-  5. 产出 test_probs.npz + history.csv, 供 evaluate_visualize.py 生成整套图像
-     (混淆矩阵 / ROC / PR / 训练曲线 / 分布图), 图像风格与旧版一致。
-
-用法 (GPU, RTX5070 12GB):
-  # smoke 验证 (小样本, 快速):
-  python train_30w20_single.py --data E:\\D\\code\\weibo\\30w_2.0.json \
-      --model models/chinese-macbert-large --subsample 8000 --epochs 3 \
-      --batch 8 --grad-accum 2 --tag smoke
-  # 全量训练 (25.9w 条):
-  python train_30w20_single.py --data E:\\D\\code\\weibo\\30w_2.0.json \
-      --model models/chinese-macbert-large --epochs 6 --batch 12 --grad-accum 2 \
-      --over-sample --pooling last2 --loss focal_wce --beta 0.9999 --gamma 1.5 \
-      --tag 30w20_full
-"""
 import os, sys, json, time, argparse, warnings, random
 import numpy as np
 import torch
@@ -39,7 +16,7 @@ warnings.filterwarnings("ignore")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "true")
 os.environ["TRANSFORMERS_NO_ADVISORY_WARNINGS"] = "true"
 
-ORDERED_LABELS = ['B', 'A3', 'A2', 'A1']   # 有序: B(0)<A3(1)<A2(2)<A1(3)
+ORDERED_LABELS = ['B', 'A3', 'A2', 'A1']   
 NUM_CLASSES = 4
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = os.path.join(BASE, "OPT_results")
@@ -54,10 +31,10 @@ def set_seed(s):
 
 # ---------------- 数据 ----------------
 def load_json_data(data_file, max_samples=0, split_seed=42):
-    """读 30w_2.0.json (数组, 字段 text/original_label/reasoning/theme/index)。"""
+
     with open(data_file, "r", encoding="utf-8") as f:
         records = json.load(f)
-    # 只保留合法标签
+    
     valid = []
     lab = {l: i for i, l in enumerate(ORDERED_LABELS)}
     for r in records:
@@ -69,7 +46,7 @@ def load_json_data(data_file, max_samples=0, split_seed=42):
     labels = np.array([v["label"] for v in valid], dtype=np.int64)
     print(f"[data] 总有效样本 {len(valid)} (raw {len(records)})", flush=True)
 
-    # 分层子采样 (smoke 用)
+    
     if max_samples > 0 and max_samples < len(valid):
         idx = np.arange(len(valid))
         tr_idx, _ = train_test_split(idx, train_size=max_samples,
@@ -77,7 +54,6 @@ def load_json_data(data_file, max_samples=0, split_seed=42):
         texts = [texts[i] for i in tr_idx]
         labels = labels[tr_idx]
 
-    # 分层 70/30 (新数据无时间戳 -> 随机分层切分)
     idx = np.arange(len(texts))
     tr_idx, te_idx = train_test_split(idx, test_size=0.3, stratify=labels,
                                       random_state=split_seed)
@@ -261,10 +237,10 @@ def main():
           f"epochs={args.epochs} device={DEVICE}", flush=True)
     print(f"[output] {outdir}", flush=True)
 
-    # 数据
+
     tr_texts, tr_y, te_texts, te_y = load_json_data(args.data, args.subsample, args.split_seed)
     print(f"[data] train={len(tr_y)} test={len(te_y)}", flush=True)
-    # 标签分布
+
     from collections import Counter
     c_tr = Counter(tr_y.tolist()); c_te = Counter(te_y.tolist())
     print(f"[dist] train={ {ORDERED_LABELS[k]: c_tr.get(k,0) for k in range(4)} }", flush=True)
@@ -278,8 +254,7 @@ def main():
 
     tr_ds = PreTokDataset(tr_ids, tr_mask, tr_y)
     te_ds = PreTokDataset(te_ids, te_mask, te_y)
-    # pin_memory=False: Windows + 显存紧张时 pinned memory 分配器易崩溃 (经验证),
-    # 且会额外占用宿主内存, 对 12GB 卡无益。
+
     dl_kwargs = dict(num_workers=0, pin_memory=False)
     if args.over_sample:
         counts = np.bincount(tr_y, minlength=NUM_CLASSES)
@@ -296,7 +271,6 @@ def main():
         model, tr_loader, te_loader, cb, args.loss, args.gamma, args.epochs,
         args.grad_accum, args.lr, args.enc_lr, DEVICE, args.seed)
 
-    # 落盘
     np.savez(os.path.join(outdir, "test_probs.npz"), probs=best_probs, y_true=best_y_true)
     import csv
     with open(os.path.join(outdir, "history.csv"), "w", newline="") as f:
@@ -310,7 +284,7 @@ def main():
     with open(os.path.join(outdir, "summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
 
-    print(f"\n[单模型结果] macro_f1={best_met['macro_f1']:.4f} qwk={best_met['qwk']:.4f} "
+    print(f"\n[结果] macro_f1={best_met['macro_f1']:.4f} qwk={best_met['qwk']:.4f} "
           f"acc={best_met['acc']:.4f} mae={best_met['mae']:.4f}", flush=True)
     print(f"逐类 F1: {best_met['per_class_f1']}", flush=True)
     print(f"saved -> {outdir}", flush=True)

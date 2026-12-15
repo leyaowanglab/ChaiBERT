@@ -1,20 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-单模型 macbert-large 端到端微调 (增强版) —— 面向 macro-F1 ≥ 0.9 (新数据 30w_2.0.json)。
 
-相对 train_30w20_single.py 新增两个直击"稀有类 A1/A2 与多数类 A3 表示重叠"瓶颈的手段:
-  1. PPOR (Peak-Preserving Ordinal Regularization): 硬 one-hot CE + 预测端序数正则
-     (仅惩罚概率质量渗漏到远端类 |k-y|>=2, 不摊薄稀有类峰值)。冻结实验 +0.005, 端到端
-     预期更多。--loss ppor --ord-weight 0.5~1.5
-  2. 均衡对比学习 (SupCon + 稀有类 anchor 加权, 迁移 Zhu et al. CVPR 2022):
-     直接把 A1/A2 的表示与 A3 推开。--contrastive-weight 0.1~0.5
-
-用法:
-  python train_30w20_single_v2.py --data E:\\D\\code\\weibo\\30w_2.0.json \
-      --model models/chinese-macbert-large --epochs 6 --batch 12 --grad-accum 2 \
-      --over-sample --pooling last2 --loss ppor --ord-weight 1.0 \
-      --beta 0.9999 --gamma 1.5 --contrastive-weight 0.3 --tag 30w20_ppor_cont
-"""
 import os, sys, json, time, argparse, warnings, random
 import numpy as np
 import torch
@@ -115,9 +100,9 @@ def compute_loss(logits, labels, loss_type, gamma, cb=None, ord_weight=1.0):
         ce = F.cross_entropy(logits, labels, weight=cb.to(logits.device), reduction="none")
         return (focal_mod * ce).mean()
     if loss_type == "ppor":
-        # 硬 CE (含 class-balanced 权重), 保护真实类峰值
+  
         ce = F.cross_entropy(logits, labels, weight=cb.to(logits.device))
-        # 序数正则: 仅惩罚概率质量渗漏到距离>=2 的远端类
+
         K = logits.shape[-1]
         dist = torch.abs(torch.arange(K, device=labels.device).float().unsqueeze(0)
                          - labels.unsqueeze(1).float())
@@ -129,7 +114,7 @@ def compute_loss(logits, labels, loss_type, gamma, cb=None, ord_weight=1.0):
 
 
 def supervised_contrastive(cls_emb, labels, class_counts, temp=0.07, rare_scale=2.0):
-    """SupCon + 稀有类 anchor 加权 (迁移 Zhu et al. CVPR 2022)。"""
+
     K = len(class_counts)
     cls_emb = F.normalize(cls_emb, dim=-1)
     sim = cls_emb @ cls_emb.T / temp
@@ -250,7 +235,7 @@ def train(model, tr_loader, te_loader, cb, loss_type, gamma, epochs, grad_accum,
               f"{met['per_class_f1']}", flush=True)
         if val > best_val:
             best_val = val; best_probs = probs; best_y_true = y_true; bad = 0
-            # 即时落盘 best (防中途崩溃丢失; 支持多次 epoch 训练的可恢复性)
+
             if outdir:
                 np.savez(os.path.join(outdir, "test_probs.npz"),
                          probs=probs, y_true=y_true)
@@ -336,7 +321,7 @@ def main():
     with open(os.path.join(outdir, "summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
 
-    print(f"\n[单模型结果] macro_f1={best_met['macro_f1']:.4f} qwk={best_met['qwk']:.4f} "
+    print(f"\n[结果] macro_f1={best_met['macro_f1']:.4f} qwk={best_met['qwk']:.4f} "
           f"acc={best_met['acc']:.4f} mae={best_met['mae']:.4f}", flush=True)
     print(f"逐类 F1: {best_met['per_class_f1']}", flush=True)
     print(f"saved -> {outdir}", flush=True)
