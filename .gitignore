@@ -1,0 +1,8 @@
+# 训练数据（过大，未上传；SHA256 见 SHA256SUMS.txt）
+data/30w_2.0.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

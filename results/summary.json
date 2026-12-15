@@ -1,0 +1,74 @@
+{
+  "tag": "30w20_full_m160_s100_w",
+  "data": "E:\\D\\code\\weibo\\30w_2.0.json",
+  "model": "E:\\codex\\weibo3\\models\\chinese-macbert-large",
+  "macro_f1": 0.8662643432618005,
+  "acc": 0.9385969413938212,
+  "qwk": 0.8236869575570579,
+  "mae": 0.08507389920968901,
+  "per_class_f1": {
+    "B": 0.9218092298272915,
+    "A3": 0.9656691793204968,
+    "A2": 0.815702479338843,
+    "A1": 0.7618764845605701
+  },
+  "per_class_precision": {
+    "B": 0.9235291110770332,
+    "A3": 0.9645923382083013,
+    "A2": 0.8102117878837629,
+    "A1": 0.7905113986444855
+  },
+  "per_class_recall": {
+    "B": 0.9200957425137503,
+    "A3": 0.9667484274241406,
+    "A2": 0.8212680978532202,
+    "A1": 0.735243553008596
+  },
+  "confusion": [
+    [
+      18067,
+      1065,
+      401,
+      103
+    ],
+    [
+      823,
+      48873,
+      683,
+      175
+    ],
+    [
+      461,
+      551,
+      4935,
+      62
+    ],
+    [
+      212,
+      178,
+      72,
+      1283
+    ]
+  ],
+  "hyperparams": {
+    "data": "E:\\D\\code\\weibo\\30w_2.0.json",
+    "model": "E:\\codex\\weibo3\\models\\chinese-macbert-large",
+    "loss": "focal_wce",
+    "epochs": 6,
+    "max_len": 160,
+    "batch": 12,
+    "grad_accum": 2,
+    "lr": 0.002,
+    "enc_lr": 2e-05,
+    "beta": 0.9999,
+    "gamma": 1.5,
+    "ord_weight": 1.0,
+    "contrastive_weight": 0.0,
+    "subsample": 0,
+    "over_sample": true,
+    "pooling": "last2",
+    "seed": 100,
+    "split_seed": 42,
+    "tag": "30w20_full_m160_s100_w"
+  }
+}
