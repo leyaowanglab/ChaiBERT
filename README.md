@@ -1,4 +1,4 @@
-# CCSMC-BERT 
+# ChaiBERT 
 
 
 ## 一、内容
