@@ -4,7 +4,7 @@
 ## 一、内容
 
 ```
-CCSMC-BERT/
+ChaiBERT/
 ├── code/                        # 训练与评估脚本
 │   ├── train_30w20_single_v2.py   # ★ 真实训练脚本
 │   ├── train_30w20_single.py      # 远程版训练脚本
